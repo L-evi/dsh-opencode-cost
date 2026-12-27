@@ -1,0 +1,86 @@
+{
+  "format": 1,
+  "title": {
+    "en": "OpenCode Go Quota",
+    "zh": "OpenCode Go 额度"
+  },
+  "description": {
+    "en": "OpenCode Go subscription quota display for the DeepSeek Harness sidebar.",
+    "zh": "在 DeepSeek Harness 左侧栏显示 OpenCode Go 订阅额度。"
+  },
+  "metadata": {
+    "categories": {
+      "ui": {
+        "title": {
+          "en": "Interface",
+          "zh": "界面"
+        }
+      }
+    },
+    "labels": {
+      "quota": {
+        "title": {
+          "en": "Quota",
+          "zh": "额度"
+        }
+      },
+      "sidebar": {
+        "title": {
+          "en": "Sidebar",
+          "zh": "侧边栏"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-opencode-cost",
+      "title": {
+        "en": "OpenCode Go Quota",
+        "zh": "OpenCode Go 额度"
+      },
+      "description": {
+        "en": "Shows OpenCode Go subscription usage (5h and weekly bars) in the DSH sidebar; click for all windows (5h/weekly/monthly).",
+        "zh": "在 DSH 左边栏显示 OpenCode Go 订阅的 5 小时与本周用量进度条，点击查看 5 小时/本周/本月全部额度。"
+      },
+      "icon": "icon.svg",
+      "author": "L-evi",
+      "homepage": "https://github.com/L-evi/dsh-opencode-cost#readme",
+      "repository": {
+        "url": "https://github.com/L-evi/dsh-opencode-cost"
+      },
+      "metadata": {
+        "category": "ui",
+        "keywords": [
+          "deepseek-harness",
+          "dsh",
+          "dsh-plugin",
+          "opencode",
+          "opencode-go",
+          "quota",
+          "usage",
+          "balance",
+          "cost",
+          "sidebar",
+          "cordis"
+        ],
+        "labels": [
+          "quota",
+          "sidebar"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798350364,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.1-rc.2"
+          }
+        }
+      ]
+    }
+  ]
+}

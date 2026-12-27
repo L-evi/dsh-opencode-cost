@@ -1,0 +1,72 @@
+{
+  "name": "dsh-opencode-cost",
+  "version": "1.0.0",
+  "description": "DeepSeek Harness sidebar plugin: OpenCode Go subscription usage quota (5h/weekly/monthly) with progress bars. 在 DSH 左侧栏显示 OpenCode Go 订阅额度。",
+  "license": "MIT",
+  "author": "L-evi",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "market",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "opencode",
+    "opencode-go",
+    "quota",
+    "usage",
+    "balance",
+    "cost",
+    "sidebar",
+    "cordis"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/L-evi/dsh-opencode-cost.git"
+  },
+  "homepage": "https://github.com/L-evi/dsh-opencode-cost#readme",
+  "bugs": {
+    "url": "https://github.com/L-evi/dsh-opencode-cost/issues"
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.1-rc.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "market": "node scripts/build-market-index.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

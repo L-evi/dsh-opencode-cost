@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "OpenCode Go Quota",
+    "description": "Shows OpenCode Go subscription usage (5h and weekly bars) in the DSH sidebar; click for all windows (5h/weekly/monthly)."
+  }
+}
