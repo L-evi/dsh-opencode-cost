@@ -32,7 +32,7 @@ DeepSeek Harness 侧边栏插件：在左侧栏显示 OpenCode Go 订阅的额�
 dsh plugin --profile desktop add dsh-opencode-cost
 ```
 
-如果需要固定版本，也可以写 `dsh-opencode-cost@1.0.0`。
+如果需要固定版本，也可以写 `dsh-opencode-cost@1.0.1`。
 
 ### 通过插件索引
 

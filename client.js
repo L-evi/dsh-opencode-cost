@@ -7,8 +7,61 @@ window.__ModuleLoader__.load({
 
     const API = '/opencode-cost/usage';
     const POP_WIDTH = 320;
+    const WINDOWS = [['rolling', '5 小时'], ['weekly', '本周'], ['monthly', '本月']];
+    const DETAILS = [['rolling', '滚动窗口 (5 小时)'], ['weekly', '本周'], ['monthly', '本月']];
 
-    // ── 数据 ──────────────────────────────────────────────────────────────
+    const ERROR_STYLE = {
+      fontSize: '11px',
+      color: 'var(--dsw-alias-state-error-primary)',
+      wordBreak: 'break-word',
+    };
+    const MUTED_STYLE = {
+      padding: '14px 0',
+      color: 'var(--dsw-alias-label-secondary)',
+    };
+    const POPOVER_STYLE = {
+      position: 'fixed',
+      zIndex: 10000,
+      width: POP_WIDTH + 'px',
+      maxWidth: 'calc(100vw - 16px)',
+      boxSizing: 'border-box',
+      padding: '12px',
+      borderRadius: '14px',
+      background: 'var(--dsw-alias-bg-overlay)',
+      border: '1px solid var(--dsw-alias-border-l2)',
+      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
+      color: 'var(--dsw-alias-label-primary)',
+      fontSize: '12px',
+      lineHeight: 1.5,
+    };
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    const timeText = (value, label = '') => {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '';
+      const time = pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+      return label ? label + (date.getMonth() + 1) + '/' + date.getDate() + ' ' + time : time;
+    };
+
+    const pctOf = (w) => {
+      if (!w || typeof w.percent !== 'number' || !Number.isFinite(w.percent)) return null;
+      return Math.max(0, Math.min(100, w.percent));
+    };
+
+    const summaryText = (windows) => windows
+      ? WINDOWS
+          .filter(([key]) => typeof windows[key]?.percent === 'number')
+          .map(([key, label]) => label + ' ' + Math.round(windows[key].percent) + '%')
+          .join(' · ')
+      : '';
+
+    const usageColor = (pct) => {
+      if (pct === null) return 'var(--dsw-alias-state-idle-primary)';
+      if (pct >= 90) return 'var(--dsw-alias-state-error-primary)';
+      if (pct >= 70) return 'var(--dsw-alias-state-warn-primary)';
+      return 'var(--dsw-alias-state-success-primary)';
+    };
 
     function useGoUsage() {
       const [state, setState] = useState({ loading: true, error: null, windows: null, fetchedAt: null });
@@ -41,13 +94,13 @@ window.__ModuleLoader__.load({
             windows: data.windows || null,
             fetchedAt: data.fetchedAt || Date.now(),
           });
-        } catch (e) {
-          setState((s) => ({ ...s, loading: false, error: String(e && e.message ? e.message : e) }));
+        } catch (error) {
+          setState((s) => ({ ...s, loading: false, error: String(error && error.message ? error.message : error) }));
         }
       }, []);
 
-      useEffect(() => { load(); }, [load]);
       useEffect(() => {
+        load();
         const id = setInterval(load, 5 * 60 * 1000);
         return () => clearInterval(id);
       }, [load]);
@@ -55,50 +108,7 @@ window.__ModuleLoader__.load({
       return { ...state, refresh: load };
     }
 
-    // ── 小工具 ────────────────────────────────────────────────────────────
-
-    function pad2(n) { return String(n).padStart(2, '0'); }
-
-    function pctOf(w) {
-      if (!w || typeof w.percent !== 'number' || !Number.isFinite(w.percent)) return null;
-      return Math.max(0, Math.min(100, w.percent));
-    }
-
-    function clockText(ts) {
-      const d = new Date(ts);
-      if (Number.isNaN(d.getTime())) return '';
-      return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    }
-
-    function resetText(iso) {
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return '';
-      return '重置 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
-    }
-
-    function summaryText(windows) {
-      const parts = [];
-      const r = windows && windows.rolling;
-      const w = windows && windows.weekly;
-      const m = windows && windows.monthly;
-      if (r && typeof r.percent === 'number') parts.push('5 小时 ' + Math.round(r.percent) + '%');
-      if (w && typeof w.percent === 'number') parts.push('本周 ' + Math.round(w.percent) + '%');
-      if (m && typeof m.percent === 'number') parts.push('本月 ' + Math.round(m.percent) + '%');
-      return parts.join(' · ');
-    }
-
-    function usageColor(pct) {
-      if (pct === null) return 'var(--dsw-alias-state-idle-primary)';
-      if (pct >= 90) return 'var(--dsw-alias-state-error-primary)';
-      if (pct >= 70) return 'var(--dsw-alias-state-warn-primary)';
-      return 'var(--dsw-alias-state-success-primary)';
-    }
-
-    // ── 组件 ──────────────────────────────────────────────────────────────
-
-    /** 一条进度条。pct 为已用百分比(0-100)，null 表示暂无数据。 */
     function Bar({ pct, height = 6 }) {
-      const value = pct === null ? 0 : pct;
       return h('div', {
         style: {
           flex: '1 1 auto', minWidth: 0, height: height + 'px', borderRadius: '999px',
@@ -107,24 +117,17 @@ window.__ModuleLoader__.load({
       },
         h('div', {
           style: {
-            width: value + '%', height: '100%', borderRadius: '999px',
-            background: usageColor(pct),
-            transition: 'width .35s ease, background .2s ease',
+            width: (pct === null ? 0 : pct) + '%', height: '100%', borderRadius: '999px',
+            background: usageColor(pct), transition: 'width .35s ease, background .2s ease',
           },
         }),
       );
     }
 
-    /** 侧边栏里的一行:窗口标签 + 细进度条 + 百分比。 */
     function MiniRow({ label, pct }) {
-      return h('div', {
-        style: { display: 'flex', alignItems: 'center', gap: '4px', height: '13px' },
-      },
+      return h('div', { style: { display: 'flex', alignItems: 'center', gap: '4px', height: '13px' } },
         h('span', {
-          style: {
-            flex: 'none', width: '15px', fontSize: '10px', fontWeight: 600,
-            color: 'var(--dsw-alias-label-secondary)',
-          },
+          style: { flex: 'none', width: '15px', fontSize: '10px', fontWeight: 600, color: 'var(--dsw-alias-label-secondary)' },
         }, label),
         h(Bar, { pct, height: 5 }),
         h('span', {
@@ -136,34 +139,26 @@ window.__ModuleLoader__.load({
       );
     }
 
-    /** 浮层里的一块用量:标题 + 进度条 + 重置时间。 */
     function UsageBlock({ w, label }) {
       const pct = pctOf(w);
-      const reset = w && w.resetsAt ? resetText(w.resetsAt) : '';
+      const reset = w && w.resetsAt ? timeText(w.resetsAt, '重置 ') : '';
       return h('div', { style: { marginBottom: '12px' } },
         h('div', {
           style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginBottom: '5px' },
         },
           h('span', { style: { fontSize: '12px', fontWeight: 500 } }, label),
           h('span', {
-            style: {
-              fontSize: '13px', fontWeight: 600, fontVariantNumeric: 'tabular-nums',
-              color: 'var(--dsw-alias-label-primary)',
-            },
+            style: { fontSize: '13px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--dsw-alias-label-primary)' },
           }, pct === null ? '—' : Math.round(pct) + '%'),
         ),
         h(Bar, { pct, height: 8 }),
-        reset
-          ? h('div', { style: { fontSize: '10px', color: 'var(--dsw-alias-label-secondary)', marginTop: '4px' } }, reset)
-          : null,
+        reset ? h('div', { style: { fontSize: '10px', color: 'var(--dsw-alias-label-secondary)', marginTop: '4px' } }, reset) : null,
       );
     }
 
-    // ── 主组件 ────────────────────────────────────────────────────────────
-
     function Providers(props) {
       const { loading, error, windows, fetchedAt, refresh } = useGoUsage();
-      const wide = !(props && props.wide === false);
+      const wide = props?.wide !== false;
       const [open, setOpen] = useState(false);
       const [hover, setHover] = useState(false);
       const [pos, setPos] = useState({ left: 16, bottom: 48 });
@@ -171,29 +166,28 @@ window.__ModuleLoader__.load({
       const btnRef = useRef(null);
 
       const place = useCallback(() => {
-        const el = btnRef.current;
-        if (!el || typeof window === 'undefined') return;
-        const rect = el.getBoundingClientRect();
-        const left = Math.max(8, Math.min(rect.right + 10, window.innerWidth - POP_WIDTH - 8));
-        const bottom = Math.max(8, window.innerHeight - rect.bottom);
-        setPos({ left, bottom });
+        const rect = btnRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        setPos({
+          left: Math.max(8, Math.min(rect.right + 10, window.innerWidth - POP_WIDTH - 8)),
+          bottom: Math.max(8, window.innerHeight - rect.bottom),
+        });
       }, []);
 
-      const openPanel = useCallback(() => {
+      const toggle = () => {
+        if (open) {
+          setOpen(false);
+          return;
+        }
         place();
         setOpen(true);
         refresh();
-      }, [place, refresh]);
-
-      const toggle = useCallback(() => {
-        if (open) setOpen(false);
-        else openPanel();
-      }, [open, openPanel]);
+      };
 
       useEffect(() => {
         if (!open) return undefined;
-        const onDocDown = (e) => {
-          if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+        const onDocDown = (event) => {
+          if (wrapRef.current && !wrapRef.current.contains(event.target)) setOpen(false);
         };
         document.addEventListener('mousedown', onDocDown);
         window.addEventListener('resize', place);
@@ -205,32 +199,25 @@ window.__ModuleLoader__.load({
         };
       }, [open, place]);
 
-      const rollingPct = pctOf(windows && windows.rolling);
-      const weeklyPct = pctOf(windows && windows.weekly);
-
+      const rollingPct = pctOf(windows?.rolling);
+      const weeklyPct = pctOf(windows?.weekly);
       const summary = summaryText(windows);
       const title = 'OpenCode Go 额度'
         + (summary ? '\n' + summary : '')
         + (error ? '\n' + error : '')
         + '\n点击查看全部用量';
-
       const hasData = !!(windows && (windows.rolling || windows.weekly || windows.monthly));
 
-      let body;
-      if (hasData) {
-        body = h('div', null,
-          h(UsageBlock, { w: windows.rolling, label: '滚动窗口 (5 小时)' }),
-          h(UsageBlock, { w: windows.weekly, label: '本周' }),
-          h(UsageBlock, { w: windows.monthly, label: '本月' }),
-          error ? h('div', { style: { marginTop: '8px', fontSize: '11px', color: 'var(--dsw-alias-state-error-primary)', wordBreak: 'break-word' } }, error) : null,
-        );
-      } else if (loading) {
-        body = h('div', { style: { padding: '14px 0', color: 'var(--dsw-alias-label-secondary)' } }, '加载中…');
-      } else if (error) {
-        body = h('div', { style: { padding: '14px 0', fontSize: '11px', color: 'var(--dsw-alias-state-error-primary)', wordBreak: 'break-word' } }, error);
-      } else {
-        body = h('div', { style: { padding: '14px 0', color: 'var(--dsw-alias-label-secondary)' } }, '无额度数据');
-      }
+      const body = hasData
+        ? h('div', null,
+            ...DETAILS.map(([key, label]) => h(UsageBlock, { key, w: windows[key], label })),
+            error ? h('div', { style: { marginTop: '8px', ...ERROR_STYLE } }, error) : null,
+          )
+        : loading
+          ? h('div', { style: MUTED_STYLE }, '加载中…')
+          : error
+            ? h('div', { style: { padding: '14px 0', ...ERROR_STYLE } }, error)
+            : h('div', { style: MUTED_STYLE }, '无额度数据');
 
       return h('div', {
         ref: wrapRef,
@@ -268,10 +255,7 @@ window.__ModuleLoader__.load({
                 }, 'OPENCODE GO'),
                 h('div', {
                   key: 'bars',
-                  style: {
-                    flex: '1 1 auto', minWidth: 0, display: 'flex',
-                    flexDirection: 'column', gap: '2px',
-                  },
+                  style: { flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' },
                 },
                   h(MiniRow, { label: '5h', pct: rollingPct }),
                   h(MiniRow, { label: '周', pct: weeklyPct }),
@@ -282,31 +266,14 @@ window.__ModuleLoader__.load({
                 h(Bar, { pct: weeklyPct, height: 4 }),
               ),
         ),
-
         open ? h('div', {
-          style: {
-            position: 'fixed',
-            left: pos.left + 'px',
-            bottom: pos.bottom + 'px',
-            zIndex: 10000,
-            width: POP_WIDTH + 'px',
-            maxWidth: 'calc(100vw - 16px)',
-            boxSizing: 'border-box',
-            padding: '12px',
-            borderRadius: '14px',
-            background: 'var(--dsw-alias-bg-overlay)',
-            border: '1px solid var(--dsw-alias-border-l2)',
-            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)',
-            color: 'var(--dsw-alias-label-primary)',
-            fontSize: '12px',
-            lineHeight: 1.5,
-          },
+          style: { ...POPOVER_STYLE, left: pos.left + 'px', bottom: pos.bottom + 'px' },
         },
           h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' } },
             h('div', { style: { display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.25, flex: '1 1 auto' } },
               h('span', { style: { fontSize: '13px', fontWeight: 600 } }, 'OpenCode Go 额度'),
               h('span', { style: { fontSize: '10px', color: 'var(--dsw-alias-label-secondary)' } },
-                loading ? '刷新中…' : fetchedAt ? '更新于 ' + clockText(fetchedAt) : '',
+                loading ? '刷新中…' : fetchedAt ? '更新于 ' + timeText(fetchedAt) : '',
               ),
             ),
             h('button', {
