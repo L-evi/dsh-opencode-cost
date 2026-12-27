@@ -48,7 +48,7 @@ dsh plugin --profile web add dsh-opencode-cost
 dsh plugin --profile desktop add dsh-opencode-cost
 ```
 
-Web 和 Desktop 使用不同的 profile，请按实际环境选择。需要固定版本时，在包名后加版本号，例如 `dsh-opencode-cost@1.0.1`。
+Web 和 Desktop 使用不同的 profile，请按实际环境选择。需要固定版本时，在包名后加版本号，例如 `dsh-opencode-cost@1.0.2`。
 
 安装或更新后如果侧栏没有出现，请完全退出并重新打开 DSH。
 

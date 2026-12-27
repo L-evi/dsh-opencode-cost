@@ -1,6 +1,6 @@
 {
   "name": "dsh-opencode-cost",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "DeepSeek Harness sidebar plugin: OpenCode Go subscription usage quota (5h/weekly/monthly) with progress bars. 在 DSH 左侧栏显示 OpenCode Go 订阅额度。",
   "license": "MIT",
   "author": "L-evi",

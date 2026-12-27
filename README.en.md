@@ -32,7 +32,7 @@ In the sidebar choose **Plugins → Add plugin**, enter `dsh-opencode-cost`, and
 dsh plugin --profile desktop add dsh-opencode-cost
 ```
 
-Pin a version with `dsh-opencode-cost@1.0.1` if desired.
+Pin a version with `dsh-opencode-cost@1.0.2` if desired.
 
 ### Plugin index
 
